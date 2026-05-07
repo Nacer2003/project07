@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage } from '@/lib/storage';
+import * as db from '@/lib/db';
 
 export default function CountdownTimer() {
   const [time, setTime] = useState({
@@ -13,38 +13,63 @@ export default function CountdownTimer() {
   const [showCountdown, setShowCountdown] = useState(false);
 
   useEffect(() => {
-    const checkCountdown = () => {
-      const show = getStorage('showCountdown');
-      const date = getStorage('nextTournamentDate');
-      setShowCountdown(show && !!date);
+    const loadAndStartCountdown = async () => {
+      try {
+        const date = await db.loadNextTournamentDate();
+        if (date) {
+          setShowCountdown(true);
+
+          // Calculate initial time
+          const now = new Date().getTime();
+          const target = new Date(date).getTime();
+          const distance = target - now;
+
+          if (distance >= 0) {
+            setTime({
+              days: Math.floor(distance / (1000 * 60 * 60 * 24)),
+              hours: Math.floor(
+                (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+              ),
+              minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+              seconds: Math.floor((distance % (1000 * 60)) / 1000),
+            });
+          }
+        }
+      } catch (error) {
+        console.error('Error loading countdown date:', error);
+      }
     };
 
-    checkCountdown();
+    loadAndStartCountdown();
 
-    const interval = setInterval(() => {
-      const date = getStorage('nextTournamentDate');
-      if (!date || !getStorage('showCountdown')) {
-        setShowCountdown(false);
-        return;
+    const interval = setInterval(async () => {
+      try {
+        const date = await db.loadNextTournamentDate();
+        if (!date) {
+          setShowCountdown(false);
+          return;
+        }
+
+        const now = new Date().getTime();
+        const target = new Date(date).getTime();
+        const distance = target - now;
+
+        if (distance < 0) {
+          setShowCountdown(false);
+          return;
+        }
+
+        setTime({
+          days: Math.floor(distance / (1000 * 60 * 60 * 24)),
+          hours: Math.floor(
+            (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
+          ),
+          minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
+          seconds: Math.floor((distance % (1000 * 60)) / 1000),
+        });
+      } catch (error) {
+        console.error('Error updating countdown:', error);
       }
-
-      const now = new Date().getTime();
-      const target = new Date(date).getTime();
-      const distance = target - now;
-
-      if (distance < 0) {
-        setShowCountdown(false);
-        return;
-      }
-
-      setTime({
-        days: Math.floor(distance / (1000 * 60 * 60 * 24)),
-        hours: Math.floor(
-          (distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)
-        ),
-        minutes: Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60)),
-        seconds: Math.floor((distance % (1000 * 60)) / 1000),
-      });
     }, 1000);
 
     return () => clearInterval(interval);

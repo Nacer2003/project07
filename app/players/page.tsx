@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage, Player, Tournament } from '@/lib/storage';
+import * as db from '@/lib/db';
+import { Player, Tournament } from '@/lib/db';
 import BottomNav from '@/components/BottomNav';
 import { ThemeToggle } from '@/components/ThemeProvider';
 import { Trophy, Award } from 'lucide-react';
@@ -12,15 +13,31 @@ export default function PlayersPage() {
     Tournament[]
   >([]);
   const [activeTab, setActiveTab] = useState<'ranking' | 'editions'>('ranking');
-  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setPlayers(getStorage('players'));
-    setHistoricalTournaments(getStorage('historicalTournaments'));
-    setMounted(true);
+    const loadData = async () => {
+      try {
+        const playersData = await db.loadPlayers();
+        const tournamentsData = await db.loadHistoricalTournaments();
+        setPlayers(playersData);
+        setHistoricalTournaments(tournamentsData);
+      } catch (error) {
+        console.error('Error loading data:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
   }, []);
 
-  if (!mounted) return null;
+  if (loading) {
+    return (
+      <main className="min-h-screen pb-24 max-w-md mx-auto flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
+      </main>
+    );
+  }
 
   const sortedPlayers = [...players]
     .filter((p) => p.wins > 0) // Only show players with at least 1 trophy

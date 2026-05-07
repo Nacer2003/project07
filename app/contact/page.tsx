@@ -1,21 +1,36 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage } from '@/lib/storage';
+import * as db from '@/lib/db';
 import BottomNav from '@/components/BottomNav';
 import { ThemeToggle } from '@/components/ThemeProvider';
 import { MessageCircle } from 'lucide-react';
 
 export default function ContactPage() {
   const [whatsappLink, setWhatsappLink] = useState('');
-  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setWhatsappLink(getStorage('whatsappLink'));
-    setMounted(true);
+    const loadLink = async () => {
+      try {
+        const link = await db.loadWhatsappLink();
+        setWhatsappLink(link || '');
+      } catch (error) {
+        console.error('Error loading WhatsApp link:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadLink();
   }, []);
 
-  if (!mounted) return null;
+  if (loading) {
+    return (
+      <main className="min-h-screen pb-24 max-w-md mx-auto flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
+      </main>
+    );
+  }
 
   const handleWhatsappClick = () => {
     if (whatsappLink) {

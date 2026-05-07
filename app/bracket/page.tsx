@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage, Tournament } from '@/lib/storage';
+import * as db from '@/lib/db';
+import { Tournament } from '@/lib/db';
 import BottomNav from '@/components/BottomNav';
 import BracketView from '@/components/BracketView';
 import HistoricalTournaments from '@/components/HistoricalTournaments';
@@ -16,15 +17,26 @@ export default function BracketPage() {
   const [historicalTournaments, setHistoricalTournaments] = useState<
     Tournament[]
   >([]);
-  const [mounted, setMounted] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setCurrentTournament(getStorage('currentTournament'));
-    setHistoricalTournaments(getStorage('historicalTournaments'));
-    setMounted(true);
+    const loadData = async () => {
+      try {
+        setLoading(true);
+        const tournament = await db.loadActiveTournament();
+        const tournaments = await db.loadHistoricalTournaments();
+        setCurrentTournament(tournament);
+        setHistoricalTournaments(tournaments);
+      } catch (err) {
+        console.error('Error loading data:', err);
+        setError('Failed to load tournament data');
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadData();
   }, []);
-
-  if (!mounted) return null;
 
   const scrollToHistory = () => {
     const historySection = document.getElementById('history-section');
@@ -32,6 +44,22 @@ export default function BracketPage() {
       historySection.scrollIntoView({ behavior: 'smooth' });
     }
   };
+
+  if (loading) {
+    return (
+      <main className="min-h-screen pb-24 max-w-md mx-auto flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <p style={{ color: 'var(--text-secondary)' }}>Loading...</p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="min-h-screen pb-24 max-w-md mx-auto flex items-center justify-center" style={{ backgroundColor: 'var(--bg-primary)' }}>
+        <p style={{ color: '#dc2626' }}>Error: {error}</p>
+      </main>
+    );
+  }
 
   return (
     <main className="min-h-screen pb-24 max-w-md mx-auto" style={{ backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }}>

@@ -1,6 +1,6 @@
 'use client';
 
-import { Tournament, Match } from '@/lib/storage';
+import { Tournament, Match } from '@/lib/db';
 
 interface BracketViewProps {
   tournament: Tournament;

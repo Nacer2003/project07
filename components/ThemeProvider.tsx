@@ -1,23 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage, setStorage } from '@/lib/storage';
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    // Apply theme immediately on mount from localStorage
-    const savedTheme = getStorage('theme') || 'dark';
+    // Apply default dark theme on mount
     const root = document.documentElement;
-    
-    if (savedTheme === 'light') {
-      root.classList.add('light-mode');
-      root.classList.remove('dark-mode');
-    } else {
-      root.classList.remove('light-mode');
-      root.classList.add('dark-mode');
-    }
+    root.classList.remove('light-mode');
+    root.classList.add('dark-mode');
     
     setMounted(true);
   }, []);
@@ -32,15 +24,14 @@ export function ThemeToggle() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const savedTheme = getStorage('theme') || 'dark';
-    setTheme(savedTheme);
+    // Default theme is dark
+    setTheme('dark');
     setMounted(true);
   }, []);
 
   const toggleTheme = () => {
     const newTheme = theme === 'dark' ? 'light' : 'dark';
     setTheme(newTheme);
-    setStorage('theme', newTheme);
     
     const root = document.documentElement;
     if (newTheme === 'light') {

@@ -1,19 +1,26 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { getStorage } from '@/lib/storage';
+import * as db from '@/lib/db';
 import BottomNav from '@/components/BottomNav';
 
 export default function Home() {
-  const [backgroundImage, setBackgroundImage] = useState('');
-  const [mounted, setMounted] = useState(false);
+  const [backgroundImage, setBackgroundImage] = useState('/tournament-bg.jpg');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    setBackgroundImage(getStorage('backgroundImage') || '/tournament-bg.jpg');
-    setMounted(true);
+    const loadSettings = async () => {
+      try {
+        const image = await db.loadBackgroundImage();
+        setBackgroundImage(image || '/tournament-bg.jpg');
+      } catch (error) {
+        console.error('Error loading background:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    loadSettings();
   }, []);
-
-  if (!mounted) return null;
 
   return (
     <main className="relative w-full h-screen overflow-hidden bg-black">

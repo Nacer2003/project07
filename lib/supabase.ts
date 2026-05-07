@@ -58,9 +58,10 @@ export async function getActiveTournament() {
     .from('tournaments')
     .select('*')
     .eq('is_active', true)
-    .single();
+    .limit(1)
+    .maybeSingle();
   
-  if (error && error.code !== 'PGRST116') {
+  if (error) {
     console.error('Error fetching active tournament:', error);
   }
   return data || null;
@@ -136,9 +137,10 @@ export async function getPlayer(name: string) {
     .from('players')
     .select('*')
     .eq('name', name)
-    .single();
+    .limit(1)
+    .maybeSingle();
   
-  if (error && error.code !== 'PGRST116') {
+  if (error) {
     console.error('Error fetching player:', error);
   }
   return data || null;
@@ -190,9 +192,10 @@ export async function getSetting(key: string) {
     .from('settings')
     .select('value')
     .eq('key', key)
-    .single();
+    .limit(1)
+    .maybeSingle();
   
-  if (error && error.code !== 'PGRST116') {
+  if (error) {
     console.error('Error fetching setting:', error);
   }
   return data?.value || null;
